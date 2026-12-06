@@ -17,8 +17,18 @@
     <style>
         body { margin: 0; padding: 0; }
         #map { height: 100vh; width: 100vw; background-color: #e0e0e0; }
+        
+        /* Estilos para la ventana de la foto */
+        .leaflet-tooltip {
+            background: white;
+            border-radius: 8px;
+            border: none;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            padding: 5px;
+        }
         .foto-popup { width: 140px; text-align: center; font-family: sans-serif; }
-        .foto-popup img { width: 140px; border-radius: 6px; display: block; margin-bottom: 4px; }
+        .foto-popup img { width: 140px; height: 100px; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 4px; }
+        .foto-popup span { font-size: 12px; color: #333; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -43,19 +53,18 @@
 
         // Icono personalizado (Contenedor de basura)
         const iconoBasurero = L.divIcon({
-            html: '<i class="fas fa-dumpster" style="color: #2e7d32; font-size: 28px; text-shadow: 1px 1px 2px white;"></i>',
-            iconSize: [28, 28],
-            iconAnchor: [14, 28],
-            popupAnchor: [0, -28],
+            html: '<i class="fas fa-dumpster" style="color: #2e7d32; font-size: 32px; text-shadow: 1px 1px 3px white;"></i>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 32],
+            popupAnchor: [0, -32],
             className: 'icono-basurero'
         });
 
         // --- CONEXIÓN A SUPABASE ---
-        // ⚠️ REEMPLAZA ESTAS DOS LÍNEAS CON TUS DATOS REALES DE SUPABASE
+        // ⚠️ ASEGÚRATE DE QUE ESTAS CLAVES SEAN LAS TUYAS
         const SUPABASE_URL = "https://fktzbciyggclarimjgfa.supabase.co/"; 
         const SUPABASE_KEY = "sb_publishable_U9mTWs-Fw08nSAfF89i4aw__-_rEHcC"; 
         
-        // Usamos un nombre diferente (supabaseClient) para evitar el error de duplicado
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         // Función para cargar los datos
@@ -69,7 +78,7 @@
                 return;
             }
 
-            if (basureros.length === 0) {
+            if (!basureros || basureros.length === 0) {
                 console.log('No hay basureros reportados aún.');
                 return;
             }
@@ -80,25 +89,26 @@
                 if (punto.foto_url) {
                     popupHtml = `
                         <div class="foto-popup">
-                            <img src="${punto.foto_url}" alt="Basurero">
+                            <img src="${punto.foto_url}" alt="Foto del basurero">
                             <span>Basurero #${index + 1}</span>
                         </div>
                     `;
                 } else {
-                    popupHtml = `<span style="font-size:12px;">Basurero #${index + 1}</span>`;
+                    popupHtml = `<span style="font-size:12px;">Basurero #${index + 1} (Sin foto)</span>`;
                 }
 
+                // Añadimos el marcador con tooltip (hover) y popup (clic)
                 L.marker([punto.lat, punto.lon], { icon: iconoBasurero })
                     .addTo(map)
-                    .bindTooltip(popupHtml, { direction: 'top', sticky: false })
-                    .bindPopup(popupHtml);
+                    .bindTooltip(popupHtml, { direction: 'top', sticky: false, opacity: 1 })
+                    .bindPopup(popupHtml); 
 
                 bounds.push([punto.lat, punto.lon]);
             });
 
             // Ajustar el mapa para que se vean todos los puntos
             if (bounds.length > 0) {
-                map.fitBounds(bounds, { padding: [30, 30] });
+                map.fitBounds(bounds, { padding: [40, 40] });
             }
         }
 
