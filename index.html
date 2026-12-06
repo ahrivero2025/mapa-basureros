@@ -131,16 +131,10 @@
         }
 
         // 6. Función para avisar al bot cuando se pulsa el botón
-        function solicitarBorrado(id) {
-            if (!tg) {
-                alert("Esta función solo funciona dentro de Telegram.");
-                return;
+       function solicitarBorrado(id) {
+            if (!tg) { alert("Solo Telegram."); return; }
+                tg.sendData("PRUEBA123");
             }
-            // Cierra el mapa y envía el mensaje al bot
-            tg.close();
-             tg.sendData("PRUEBA123");  // Temporal
-        }
-
         // 7. Arrancar
         cargarMapa();
     </script>
