@@ -132,8 +132,13 @@
 
         // 6. Función para avisar al bot cuando se pulsa el botón
        function solicitarBorrado(id) {
-            if (!tg) { alert("Solo Telegram."); return; }
-                tg.sendData("PRUEBA123");
+                if (!tg) { alert("Solo Telegram."); return; }
+    
+                    // Enviamos el JSON real con el ID del basurero
+                            tg.sendData(JSON.stringify({ accion: "solicitar_borrado", id: id }));
+    
+    // Cerramos el mapa después
+                 tg.close(); 
             }
         // 7. Arrancar
         cargarMapa();
