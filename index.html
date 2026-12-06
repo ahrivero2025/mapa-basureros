@@ -4,50 +4,106 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mapa de Basureros</title>
+    
+    <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Telegram WebApp -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- FontAwesome para los iconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
     <style>
         body { margin: 0; padding: 0; }
         #map { height: 100vh; width: 100vw; background-color: #e0e0e0; }
+        
+        /* Estilos de la ventana emergente (Popup) */
         .leaflet-popup-content-wrapper { padding: 0; overflow: hidden; border-radius: 12px; }
         .leaflet-popup-content { margin: 0; width: 200px !important; }
+        
         .popup-card { text-align: center; font-family: sans-serif; }
         .popup-card img { width: 100%; height: 140px; object-fit: cover; display: block; }
         .popup-info { padding: 10px; }
         .popup-info span { font-size: 13px; color: #333; font-weight: bold; display: block; margin-bottom: 8px; }
-        .btn-borrar { background-color: #d32f2f; color: white; border: none; padding: 8px 12px; border-radius: 6px; width: 100%; font-size: 12px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        
+        /* Botón rojo de "Ya fue recogido" */
+        .btn-borrar {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            width: 100%;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
         .btn-borrar:active { background-color: #b71c1c; }
     </style>
 </head>
 <body>
     <div id="map"></div>
+    
+    <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
     <script>
+        // 1. Inicializar Telegram WebApp
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.ready(); tg.expand(); }
 
+        // 2. Inicializar Mapa
         const map = L.map('map').setView([0, 0], 2);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
 
+        // 3. Icono personalizado (Contenedor de basura verde)
         const iconoBasurero = L.divIcon({
             html: '<i class="fas fa-dumpster" style="color: #2e7d32; font-size: 32px; text-shadow: 1px 1px 3px white;"></i>',
-            iconSize: [32, 32], iconAnchor: [16, 32], popupAnchor: [0, -32]
+            iconSize: [32, 32],
+            iconAnchor: [16, 32],
+            popupAnchor: [0, -32]
         });
 
-        // ⚠️ PON AQUÍ TUS CLAVES REALES
-        const SUPABASE_URL = "https://fktzbciyggclarimjgfa.supabase.co/"; 
+        // 4. Credenciales de Supabase (⚠️ REVISA QUE SEAN LAS TUYAS)
+        const SUPABASE_URL = "https://fktzbciyggclarimjgfa.supabase.co"; 
         const SUPABASE_KEY = "sb_publishable_U9mTWs-Fw08nSAfF89i4aw__-_rEHcC"; 
+        
+        // Usamos supabaseClient para no chocar con la librería global
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+        // 5. Cargar los basureros
         async function cargarMapa() {
             const { data: basureros, error } = await supabaseClient.from('basureros').select('*');
-            if (error || !basureros || basureros.length === 0) return;
+
+            if (error) {
+                console.error('Error al cargar los datos:', error);
+                return;
+            }
+
+            if (!basureros || basureros.length === 0) {
+                console.log('No hay basureros reportados todavía.');
+                return;
+            }
 
             const bounds = [];
+            
             basureros.forEach((punto, index) => {
-                let fotoHtml = punto.foto_url ? `<img src="${punto.foto_url}" alt="Foto">` : `<div style="height:140px;background:#ccc;display:flex;align-items:center;justify-content:center;">Sin foto</div>`;
+                // Si tiene foto, la mostramos. Si no, un cuadro gris.
+                let fotoHtml = punto.foto_url 
+                    ? `<img src="${punto.foto_url}" alt="Foto del basurero">` 
+                    : `<div style="height:140px;background:#ccc;display:flex;align-items:center;justify-content:center;color:#666;">Sin foto</div>`;
+
+                // HTML de la ventana emergente con el botón
                 let popupHtml = `
                     <div class="popup-card">
                         ${fotoHtml}
@@ -59,17 +115,33 @@
                         </div>
                     </div>
                 `;
-                L.marker([punto.lat, punto.lon], { icon: iconoBasurero }).addTo(map).bindPopup(popupHtml, { maxWidth: 200 });
+
+                // Añadir el marcador al mapa
+                L.marker([punto.lat, punto.lon], { icon: iconoBasurero })
+                    .addTo(map)
+                    .bindPopup(popupHtml, { maxWidth: 200 });
+
                 bounds.push([punto.lat, punto.lon]);
             });
-            if (bounds.length > 0) map.fitBounds(bounds, { padding: [40, 40] });
+
+            // Ajustar el zoom para que se vean todos los puntos
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [40, 40] });
+            }
         }
 
+        // 6. Función para avisar al bot cuando se pulsa el botón
         function solicitarBorrado(id) {
-            if (!tg) { alert("Solo funciona en Telegram."); return; }
+            if (!tg) {
+                alert("Esta función solo funciona dentro de Telegram.");
+                return;
+            }
+            // Cierra el mapa y envía el mensaje al bot
             tg.close();
             tg.sendData(JSON.stringify({ accion: "solicitar_borrado", id: id }));
         }
+
+        // 7. Arrancar
         cargarMapa();
     </script>
 </body>
